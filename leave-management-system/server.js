@@ -60,7 +60,7 @@ function calculateMonthlyLeaveAllowance(hireDate) {
 async function calculateUsedLeaves(userId) {
     return new Promise((resolve, reject) => {
         db.get(`
-            SELECT COUNT(*) as used_leaves
+            SELECT COALESCE(SUM(days), 0) as used_leaves
             FROM leave_requests
             WHERE user_id = ? AND status = 'approved'
         `, [userId], (err, result) => {
