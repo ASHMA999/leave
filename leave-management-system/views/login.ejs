@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Monthly Leave Management System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-box">
+            <div class="login-header">
+                <h1>Employee Leave Management</h1>
+                <p class="subtitle">Monthly Leave Accrual System</p>
+                <p>Please login to continue</p>
+            </div>
+            
+            <% if (error) { %>
+                <div class="alert alert-error">
+                    <%= error %>
+                </div>
+            <% } %>
+            
+            <form action="/login" method="POST" class="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" required 
+                           placeholder="Enter your username" autofocus>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required 
+                           placeholder="Enter your password">
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">Login</button>
+            </form>
+            
+            <div class="login-footer">
+                <p class="text-muted">Test Accounts (password123 for all):</p>
+                <small><strong>Manager:</strong> manager (24+ months employed)</small><br>
+                <small><strong>Employee:</strong> emp001 (Hired July 29, 2025)</small><br>
+                <small><strong>Employee:</strong> emp002 (6 months employed)</small><br>
+                <small><strong>Employee:</strong> emp003 (12 months employed)</small>
+            </div>
+            
+            <div class="system-info">
+                <p class="text-info">📅 Leave Calculation: 1 day per month from hire date</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

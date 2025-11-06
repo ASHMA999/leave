@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Leaves - Monthly Leave Management</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    
+    <div class="container">
+        <div class="section-header">
+            <h1>My Leave History</h1>
+            <a href="/apply-leave" class="btn btn-primary">Apply New Leave</a>
+        </div>
+        
+        <div class="leave-summary-card">
+            <h3>Your Monthly Leave Summary</h3>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <span class="summary-label">Hire Date:</span>
+                    <span class="summary-value"><%= moment(userInfo.hire_date).format('MMMM DD, YYYY') %></span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Months Employed:</span>
+                    <span class="summary-value"><%= moment().diff(moment(userInfo.hire_date), 'months') + 1 %></span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Total Allowance:</span>
+                    <span class="summary-value"><%= totalAllowance %> days</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Used Leaves:</span>
+                    <span class="summary-value"><%= usedLeaves %> days</span>
+                </div>
+                <div class="summary-item highlight">
+                    <span class="summary-label">Available Balance:</span>
+                    <span class="summary-value <%= remainingLeaves <= 2 ? 'text-warning' : 'text-success' %>">
+                        <%= remainingLeaves %> days
+                    </span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Next Accrual:</span>
+                    <span class="summary-value">
+                        <%= moment().add(1, 'month').startOf('month').format('MMM 1, YYYY') %>
+                    </span>
+                </div>
+            </div>
+        </div>
+        
+        <% if (leaves.length > 0) { %>
+            <div class="filters">
+                <label>Filter by Status:</label>
+                <select onchange="filterLeaves(this.value)">
+                    <option value="all">All</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table" id="leavesTable">
+                    <thead>
+                        <tr>
+                            <th>Request ID</th>
+                            <th>Leave Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Days</th>
+                            <th>Status</th>
+                            <th>Reason</th>
+                            <th>Manager Comment</th>
+                            <th>Applied On</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% leaves.forEach(leave => { %>
+                            <tr data-status="<%= leave.status %>">
+                                <td>#<%= leave.id %></td>
+                                <td><%= leave.leave_type %></td>
+                                <td><%= moment(leave.start_date).format('MMM DD, YYYY') %></td>
+                                <td><%= moment(leave.end_date).format('MMM DD, YYYY') %></td>
+                                <td><%= leave.days %></td>
+                                <td>
+                                    <span class="status-badge status-<%= leave.status %>">
+                                        <%= leave.status %>
+                                    </span>
+                                </td>
+                                <td><%= leave.reason %></td>
+                                <td><%= leave.manager_comment || '-' %></td>
+                                <td><%= moment(leave.created_at).format('MMM DD, YYYY') %></td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="leave-statistics">
+                <h3>Leave Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <span class="stat-label">Total Requests:</span>
+                        <span class="stat-value"><%= leaves.length %></span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Approved:</span>
+                        <span class="stat-value text-success">
+                            <%= leaves.filter(l => l.status === 'approved').length %>
+                        </span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Pending:</span>
+                        <span class="stat-value text-warning">
+                            <%= leaves.filter(l => l.status === 'pending').length %>
+                        </span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Rejected:</span>
+                        <span class="stat-value text-danger">
+                            <%= leaves.filter(l => l.status === 'rejected').length %>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="monthly-forecast">
+                <h3>📅 Your Monthly Leave Forecast</h3>
+                <table class="forecast-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>New Accrual</th>
+                            <th>Total Available</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% for(let i = 1; i <= 3; i++) { %>
+                            <tr>
+                                <td><%= moment().add(i, 'month').format('MMMM YYYY') %></td>
+                                <td>+1 day</td>
+                                <td><%= remainingLeaves + i %> days</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        <% } else { %>
+            <div class="no-data">
+                <p>You haven't applied for any leaves yet.</p>
+                <a href="/apply-leave" class="btn btn-primary">Apply for Your First Leave</a>
+            </div>
+        <% } %>
+    </div>
+    
+    <script>
+        function filterLeaves(status) {
+            const table = document.getElementById('leavesTable');
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            
+            for (let row of rows) {
+                if (status === 'all') {
+                    row.style.display = '';
+                } else {
+                    if (row.getAttribute('data-status') === status) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Leaves - Monthly Leave Management</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    
+    <div class="container">
+        <div class="section-header">
+            <h1>All Employee Leaves</h1>
+            <a href="/monthly-report" class="btn btn-info">View Monthly Report</a>
+        </div>
+        
+        <% if (leaves.length > 0) { %>
+            <div class="filters">
+                <label>Filter by Status:</label>
+                <select onchange="filterLeaves(this.value)">
+                    <option value="all">All</option>
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                </select>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="data-table" id="leavesTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Employee</th>
+                            <th>Username</th>
+                            <th>Hire Date</th>
+                            <th>Allowance</th>
+                            <th>Leave Type</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                            <th>Days</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Manager Comment</th>
+                            <th>Applied On</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% leaves.forEach(leave => { %>
+                            <tr data-status="<%= leave.status %>">
+                                <td>#<%= leave.id %></td>
+                                <td><%= leave.full_name %></td>
+                                <td><%= leave.username %></td>
+                                <td><%= moment(leave.hire_date).format('MMM DD, YYYY') %></td>
+                                <td><%= leave.userAllowance %> days</td>
+                                <td><%= leave.leave_type %></td>
+                                <td><%= moment(leave.start_date).format('MMM DD, YYYY') %></td>
+                                <td><%= moment(leave.end_date).format('MMM DD, YYYY') %></td>
+                                <td><%= leave.days %></td>
+                                <td><%= leave.reason %></td>
+                                <td>
+                                    <span class="status-badge status-<%= leave.status %>">
+                                        <%= leave.status %>
+                                    </span>
+                                </td>
+                                <td><%= leave.manager_comment || '-' %></td>
+                                <td><%= moment(leave.created_at).format('MMM DD, YYYY') %></td>
+                                <td>
+                                    <% if (leave.status === 'pending') { %>
+                                        <div class="action-buttons">
+                                            <button class="btn btn-success btn-sm" 
+                                                    onclick="updateLeaveStatus(<%= leave.id %>, 'approved')">
+                                                Approve
+                                            </button>
+                                            <button class="btn btn-danger btn-sm" 
+                                                    onclick="updateLeaveStatus(<%= leave.id %>, 'rejected')">
+                                                Reject
+                                            </button>
+                                        </div>
+                                    <% } else { %>
+                                        <span class="text-muted">-</span>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="summary-section">
+                <h3>Leave Statistics</h3>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <span class="summary-label">Total Requests:</span>
+                        <span class="summary-value"><%= leaves.length %></span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Approved:</span>
+                        <span class="summary-value text-success">
+                            <%= leaves.filter(l => l.status === 'approved').length %>
+                        </span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Pending:</span>
+                        <span class="summary-value text-warning">
+                            <%= leaves.filter(l => l.status === 'pending').length %>
+                        </span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Rejected:</span>
+                        <span class="summary-value text-danger">
+                            <%= leaves.filter(l => l.status === 'rejected').length %>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        <% } else { %>
+            <div class="no-data">
+                <p>No leave requests found in the system.</p>
+            </div>
+        <% } %>
+    </div>
+    
+    <script src="/js/main.js"></script>
+    <script>
+        function filterLeaves(status) {
+            const table = document.getElementById('leavesTable');
+            const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+            
+            for (let row of rows) {
+                if (status === 'all') {
+                    row.style.display = '';
+                } else {
+                    if (row.getAttribute('data-status') === status) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

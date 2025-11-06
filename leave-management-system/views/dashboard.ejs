@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Monthly Leave Management</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h1>Welcome, <%= user.name %>!</h1>
+                <p class="hire-info">
+                    <strong>Hire Date:</strong> <%= new Date(userInfo.hire_date).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
+                    <span class="months-badge">
+                        <%= moment().diff(moment(userInfo.hire_date), 'months') + 1 %> months employed
+                    </span>
+                </p>
+            </div>
+            <p class="role-badge <%= user.role %>"><%= user.role.toUpperCase() %></p>
+        </div>
+        
+        <% if (user.role === 'employee') { %>
+            <!-- Employee Dashboard -->
+            <div class="leave-calculation-info">
+                <h3>📊 Your Monthly Leave Calculation</h3>
+                <div class="calculation-grid">
+                    <div class="calc-item">
+                        <span class="calc-label">Hire Date:</span>
+                        <span class="calc-value"><%= moment(userInfo.hire_date).format('MMMM DD, YYYY') %></span>
+                    </div>
+                    <div class="calc-item">
+                        <span class="calc-label">Months Employed:</span>
+                        <span class="calc-value"><%= moment().diff(moment(userInfo.hire_date), 'months') + 1 %> months</span>
+                    </div>
+                    <div class="calc-item">
+                        <span class="calc-label">Rate:</span>
+                        <span class="calc-value">1 day per month</span>
+                    </div>
+                    <div class="calc-item highlight">
+                        <span class="calc-label">Total Allowance:</span>
+                        <span class="calc-value"><%= totalAllowance %> days</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="dashboard-grid">
+                <div class="stat-card primary">
+                    <h3>Total Monthly Allowance</h3>
+                    <div class="stat-value">
+                        <%= totalAllowance %>
+                    </div>
+                    <p>Days earned (1 per month)</p>
+                </div>
+                
+                <div class="stat-card success">
+                    <h3>Available Balance</h3>
+                    <div class="stat-value"><%= remainingLeaves %></div>
+                    <p>Days remaining</p>
+                </div>
+                
+                <div class="stat-card info">
+                    <h3>Used Leaves</h3>
+                    <div class="stat-value"><%= usedLeaves %></div>
+                    <p>Days taken</p>
+                </div>
+                
+                <div class="stat-card warning">
+                    <h3>Pending Requests</h3>
+                    <div class="stat-value">
+                        <%= userRequests.filter(r => r.status === 'pending').length %>
+                    </div>
+                    <p>Awaiting approval</p>
+                </div>
+            </div>
+            
+            <div class="section">
+                <div class="section-header">
+                    <h2>Recent Leave Requests</h2>
+                    <a href="/apply-leave" class="btn btn-primary">Apply for Leave</a>
+                </div>
+                
+                <% if (userRequests.length > 0) { %>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Days</th>
+                                    <th>Status</th>
+                                    <th>Reason</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% userRequests.slice(0, 5).forEach(request => { %>
+                                    <tr>
+                                        <td><%= request.leave_type %></td>
+                                        <td><%= moment(request.start_date).format('MMM DD, YYYY') %></td>
+                                        <td><%= moment(request.end_date).format('MMM DD, YYYY') %></td>
+                                        <td><%= request.days %></td>
+                                        <td>
+                                            <span class="status-badge status-<%= request.status %>">
+                                                <%= request.status %>
+                                            </span>
+                                        </td>
+                                        <td><%= request.reason %></td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="/my-leaves" class="btn btn-secondary">View All Leaves</a>
+                    </div>
+                <% } else { %>
+                    <p class="no-data">No leave requests found. <a href="/apply-leave">Apply for your first leave</a></p>
+                <% } %>
+            </div>
+            
+            <div class="info-box monthly">
+                <h4>📅 Next Monthly Accrual</h4>
+                <p>You will receive 1 additional leave day on <strong><%= moment().add(1, 'month').startOf('month').format('MMMM 1, YYYY') %></strong></p>
+                <p class="small">Your total allowance will become <strong><%= totalAllowance + 1 %> days</strong></p>
+            </div>
+            
+        <% } else { %>
+            <!-- Manager Dashboard -->
+            <div class="dashboard-grid">
+                <div class="stat-card primary">
+                    <h3>Your Total Allowance</h3>
+                    <div class="stat-value"><%= totalAllowance %></div>
+                    <p>Days earned (monthly)</p>
+                </div>
+                
+                <div class="stat-card warning">
+                    <h3>Pending Approvals</h3>
+                    <div class="stat-value"><%= pendingRequests.length %></div>
+                    <p>Requests awaiting review</p>
+                </div>
+                
+                <div class="stat-card info">
+                    <h3>Today's Leaves</h3>
+                    <div class="stat-value">
+                        <%= recentRequests.filter(r => {
+                            const today = moment().format('YYYY-MM-DD');
+                            return r.status === 'approved' && 
+                                   r.start_date <= today && r.end_date >= today;
+                        }).length %>
+                    </div>
+                    <p>Employees on leave</p>
+                </div>
+                
+                <div class="stat-card success">
+                    <h3>This Month</h3>
+                    <div class="stat-value">
+                        <%= recentRequests.filter(r => {
+                            const thisMonth = new Date().getMonth();
+                            return r.status === 'approved' && 
+                                   new Date(r.start_date).getMonth() === thisMonth;
+                        }).length %>
+                    </div>
+                    <p>Approved leaves</p>
+                </div>
+            </div>
+            
+            <div class="quick-actions">
+                <a href="/monthly-report" class="btn btn-info">View Monthly Report</a>
+                <a href="/manage-users" class="btn btn-secondary">Manage Users</a>
+            </div>
+            
+            <div class="section">
+                <h2>Pending Leave Requests</h2>
+                
+                <% if (pendingRequests.length > 0) { %>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Hire Date</th>
+                                    <th>Type</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Days</th>
+                                    <th>Reason</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% pendingRequests.forEach(request => { %>
+                                    <tr>
+                                        <td>
+                                            <%= request.full_name %>
+                                            <small class="text-muted d-block">
+                                                Allowance: <%= calculateMonthlyLeaveAllowance(request.hire_date) %> days
+                                            </small>
+                                        </td>
+                                        <td><%= moment(request.hire_date).format('MMM DD, YYYY') %></td>
+                                        <td><%= request.leave_type %></td>
+                                        <td><%= moment(request.start_date).format('MMM DD, YYYY') %></td>
+                                        <td><%= moment(request.end_date).format('MMM DD, YYYY') %></td>
+                                        <td><%= request.days %></td>
+                                        <td><%= request.reason %></td>
+                                        <td>
+                                            <div class="action-buttons">
+                                                <button class="btn btn-success btn-sm" 
+                                                        onclick="updateLeaveStatus(<%= request.id %>, 'approved')">
+                                                    Approve
+                                                </button>
+                                                <button class="btn btn-danger btn-sm" 
+                                                        onclick="updateLeaveStatus(<%= request.id %>, 'rejected')">
+                                                    Reject
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <p class="no-data">No pending requests at the moment.</p>
+                <% } %>
+            </div>
+            
+            <div class="section">
+                <h2>Recent Processed Requests</h2>
+                
+                <% if (recentRequests.length > 0) { %>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Type</th>
+                                    <th>Duration</th>
+                                    <th>Status</th>
+                                    <th>Processed On</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% recentRequests.slice(0, 10).forEach(request => { %>
+                                    <tr>
+                                        <td><%= request.full_name %></td>
+                                        <td><%= request.leave_type %></td>
+                                        <td>
+                                            <%= moment(request.start_date).format('MMM DD') %> - 
+                                            <%= moment(request.end_date).format('MMM DD, YYYY') %>
+                                            (<%= request.days %> days)
+                                        </td>
+                                        <td>
+                                            <span class="status-badge status-<%= request.status %>">
+                                                <%= request.status %>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <%= request.approved_at ? moment(request.approved_at).format('MMM DD, YYYY') : '-' %>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="/all-leaves" class="btn btn-secondary">View All Leaves</a>
+                    </div>
+                <% } else { %>
+                    <p class="no-data">No processed requests yet.</p>
+                <% } %>
+            </div>
+        <% } %>
+    </div>
+    
+    <script src="/js/main.js"></script>
+    <script>
+        // Helper function for monthly calculation (available in manager view)
+        function calculateMonthlyLeaveAllowance(hireDate) {
+            const hire = moment(hireDate);
+            const today = moment();
+            
+            if (hire.isAfter(today)) return 0;
+            
+            let totalMonths = 0;
+            let currentMonth = hire.clone().startOf('month');
+            const todayMonth = today.clone().startOf('month');
+            
+            while (currentMonth.isSameOrBefore(todayMonth)) {
+                totalMonths++;
+                currentMonth.add(1, 'month');
+            }
+            
+            return totalMonths;
+        }
+    </script>
+</body>
+</html>

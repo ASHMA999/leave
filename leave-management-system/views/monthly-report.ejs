@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Report - Leave Management</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    
+    <div class="container">
+        <div class="section-header">
+            <h1>Monthly Leave Report</h1>
+            <p class="report-date">Report Date: <%= moment().format('MMMM DD, YYYY') %></p>
+        </div>
+        
+        <div class="report-info">
+            <h2>📊 <%= currentMonth %> - Monthly Accrual Report</h2>
+            <p class="info-text">
+                Each employee earns <strong>1 day of leave per month</strong> from their hire date.
+                Leave allowances are calculated monthly and accumulate over time.
+            </p>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="data-table report-table">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Role</th>
+                        <th>Hire Date</th>
+                        <th>Months Employed</th>
+                        <th>Total Allowance<br><small>(1 day/month)</small></th>
+                        <th>Used Leaves</th>
+                        <th>Remaining Balance</th>
+                        <th>Next Accrual<br><small>(+1 day)</small></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% users.forEach(user => { %>
+                        <tr class="<%= user.remainingLeaves <= 2 ? 'low-balance' : '' %>">
+                            <td>
+                                <strong><%= user.full_name %></strong><br>
+                                <small class="text-muted"><%= user.username %></small>
+                            </td>
+                            <td>
+                                <span class="role-badge <%= user.role %>">
+                                    <%= user.role %>
+                                </span>
+                            </td>
+                            <td><%= moment(user.hire_date).format('MMM DD, YYYY') %></td>
+                            <td><%= user.monthsEmployed %> months</td>
+                            <td class="text-center"><strong><%= user.totalAllowance %></strong></td>
+                            <td class="text-center"><%= user.used_leaves_total || 0 %></td>
+                            <td class="text-center">
+                                <span class="<%= user.remainingLeaves <= 2 ? 'text-warning' : 'text-success' %>">
+                                    <strong><%= user.remainingLeaves %></strong>
+                                </span>
+                            </td>
+                            <td><%= moment().add(1, 'month').startOf('month').format('MMM 1, YYYY') %></td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+                <tfoot>
+                    <tr class="totals-row">
+                        <td colspan="4"><strong>TOTALS</strong></td>
+                        <td class="text-center">
+                            <strong><%= users.reduce((sum, u) => sum + u.totalAllowance, 0) %></strong>
+                        </td>
+                        <td class="text-center">
+                            <strong><%= users.reduce((sum, u) => sum + (u.used_leaves_total || 0), 0) %></strong>
+                        </td>
+                        <td class="text-center">
+                            <strong><%= users.reduce((sum, u) => sum + u.remainingLeaves, 0) %></strong>
+                        </td>
+                        <td>-</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        
+        <div class="report-summary">
+            <h3>Summary Statistics</h3>
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <h4>Organization Overview</h4>
+                    <ul>
+                        <li>Total Employees: <strong><%= users.length %></strong></li>
+                        <li>Average Months Employed: <strong><%= Math.round(users.reduce((acc, u) => acc + u.monthsEmployed, 0) / users.length) %></strong></li>
+                        <li>Total Leave Days Allocated: <strong><%= users.reduce((sum, u) => sum + u.totalAllowance, 0) %></strong></li>
+                        <li>Total Leave Days Used: <strong><%= users.reduce((sum, u) => sum + (u.used_leaves_total || 0), 0) %></strong></li>
+                    </ul>
+                </div>
+                
+                <div class="summary-card">
+                    <h4>Upcoming Accruals</h4>
+                    <ul>
+                        <li>Next Accrual Date: <strong><%= moment().add(1, 'month').startOf('month').format('MMMM 1, YYYY') %></strong></li>
+                        <li>Days to be Added: <strong><%= users.length %></strong> (1 per employee)</li>
+                        <li>Total After Next Accrual: <strong><%= users.reduce((sum, u) => sum + u.totalAllowance + 1, 0) %></strong></li>
+                    </ul>
+                </div>
+                
+                <div class="summary-card">
+                    <h4>Balance Alerts</h4>
+                    <ul>
+                        <li>Employees with 0 balance: <strong><%= users.filter(u => u.remainingLeaves === 0).length %></strong></li>
+                        <li>Employees with ≤2 days: <strong><%= users.filter(u => u.remainingLeaves <= 2).length %></strong></li>
+                        <li>Employees with >10 days: <strong><%= users.filter(u => u.remainingLeaves > 10).length %></strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="monthly-projection">
+            <h3>📈 3-Month Leave Projection</h3>
+            <p>Projected total leave allowances for the organization:</p>
+            <table class="projection-table">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>New Accruals</th>
+                        <th>Total Allowance</th>
+                        <th>Current Used</th>
+                        <th>Available Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% 
+                    const currentTotal = users.reduce((sum, u) => sum + u.totalAllowance, 0);
+                    const currentUsed = users.reduce((sum, u) => sum + (u.used_leaves_total || 0), 0);
+                    for(let i = 0; i <= 3; i++) { 
+                        const projectedTotal = currentTotal + (users.length * i);
+                    %>
+                        <tr class="<%= i === 0 ? 'current-month' : '' %>">
+                            <td>
+                                <%= i === 0 ? 'Current' : moment().add(i, 'month').format('MMMM YYYY') %>
+                            </td>
+                            <td><%= i === 0 ? '-' : '+' + users.length %></td>
+                            <td><strong><%= projectedTotal %></strong></td>
+                            <td><%= currentUsed %></td>
+                            <td><strong><%= projectedTotal - currentUsed %></strong></td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="print-actions">
+            <button onclick="window.print()" class="btn btn-secondary">Print Report</button>
+            <button onclick="exportToCSV()" class="btn btn-secondary">Export to CSV</button>
+        </div>
+    </div>
+    
+    <script>
+        function exportToCSV() {
+            // Simple CSV export functionality
+            alert('CSV export feature will be implemented in production version');
+        }
+    </script>
+</body>
+</html>

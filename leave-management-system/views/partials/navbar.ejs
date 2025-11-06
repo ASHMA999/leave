@@ -1,0 +1,38 @@
+<nav class="navbar">
+    <div class="navbar-container">
+        <div class="navbar-brand">
+            <a href="/dashboard">
+                Leave Management System
+                <span class="brand-subtitle">Monthly Accrual</span>
+            </a>
+        </div>
+        
+        <div class="navbar-menu">
+            <ul class="navbar-nav">
+                <li><a href="/dashboard">Dashboard</a></li>
+                
+                <% if (user.role === 'employee') { %>
+                    <li><a href="/apply-leave">Apply Leave</a></li>
+                    <li><a href="/my-leaves">My Leaves</a></li>
+                <% } else if (user.role === 'manager') { %>
+                    <li><a href="/all-leaves">All Leaves</a></li>
+                    <li><a href="/monthly-report">Monthly Report</a></li>
+                    <li><a href="/manage-users">Manage Users</a></li>
+                    <li><a href="/apply-leave">Apply Leave</a></li>
+                    <li><a href="/my-leaves">My Leaves</a></li>
+                <% } %>
+            </ul>
+            
+            <div class="navbar-user">
+                <div class="user-info">
+                    <span class="user-name"><%= user.name %></span>
+                    <span class="user-details">
+                        <span class="user-role"><%= user.role %></span>
+                        <span class="user-hire">Hired: <%= moment(user.hireDate).format('MMM YYYY') %></span>
+                    </span>
+                </div>
+                <a href="/logout" class="btn btn-outline btn-sm">Logout</a>
+            </div>
+        </div>
+    </div>
+</nav>

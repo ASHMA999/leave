@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply for Leave - Monthly Leave Management</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    
+    <div class="container">
+        <div class="form-container">
+            <h1>Apply for Leave</h1>
+            
+            <div class="leave-balance-card">
+                <h3>Your Monthly Leave Balance</h3>
+                <div class="balance-grid">
+                    <div class="balance-item">
+                        <span class="label">Hire Date:</span>
+                        <span class="value"><%= moment(userInfo.hire_date).format('MMMM DD, YYYY') %></span>
+                    </div>
+                    <div class="balance-item">
+                        <span class="label">Months Employed:</span>
+                        <span class="value"><%= moment().diff(moment(userInfo.hire_date), 'months') + 1 %></span>
+                    </div>
+                    <div class="balance-item">
+                        <span class="label">Total Allowance:</span>
+                        <span class="value"><%= totalAllowance %> days</span>
+                    </div>
+                    <div class="balance-item highlight">
+                        <span class="label">Available Balance:</span>
+                        <span class="value <%= remainingLeaves <= 5 ? 'low-balance' : '' %>">
+                            <%= remainingLeaves %> days
+                        </span>
+                    </div>
+                </div>
+            </div>
+            
+            <% if (error) { %>
+                <div class="alert alert-error">
+                    <%= error %>
+                </div>
+            <% } %>
+            
+            <% if (success) { %>
+                <div class="alert alert-success">
+                    <%= success %>
+                </div>
+            <% } %>
+            
+            <% if (remainingLeaves <= 0) { %>
+                <div class="alert alert-warning">
+                    <strong>No Leave Balance Available</strong><br>
+                    You have used all your monthly accumulated leaves. You will receive 1 additional day on 
+                    <%= moment().add(1, 'month').startOf('month').format('MMMM 1, YYYY') %>.
+                </div>
+            <% } %>
+            
+            <form action="/apply-leave" method="POST" class="leave-form" onsubmit="return validateLeaveForm()">
+                <div class="form-group">
+                    <label for="leave_type">Leave Type *</label>
+                    <select id="leave_type" name="leave_type" required <%= remainingLeaves <= 0 ? 'disabled' : '' %>>
+                        <option value="">Select Leave Type</option>
+                        <option value="Sick Leave">Sick Leave</option>
+                        <option value="Personal Leave">Personal Leave</option>
+                        <option value="Vacation Leave">Vacation Leave</option>
+                        <option value="Maternity Leave">Maternity Leave</option>
+                        <option value="Paternity Leave">Paternity Leave</option>
+                        <option value="Emergency Leave">Emergency Leave</option>
+                        <option value="Unpaid Leave">Unpaid Leave</option>
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="start_date">Start Date *</label>
+                        <input type="date" id="start_date" name="start_date" required 
+                               <%= remainingLeaves <= 0 ? 'disabled' : '' %>
+                               min="<%= moment().format('YYYY-MM-DD') %>"
+                               onchange="updateEndDateMin()">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="end_date">End Date *</label>
+                        <input type="date" id="end_date" name="end_date" required 
+                               <%= remainingLeaves <= 0 ? 'disabled' : '' %>
+                               min="<%= moment().format('YYYY-MM-DD') %>"
+                               onchange="calculateDays()">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Number of Days</label>
+                    <div id="days-display" class="days-display">0 days</div>
+                    <% if (remainingLeaves > 0) { %>
+                        <p class="help-text">Maximum available: <%= remainingLeaves %> days</p>
+                    <% } %>
+                </div>
+                
+                <div class="form-group">
+                    <label for="reason">Reason for Leave *</label>
+                    <textarea id="reason" name="reason" rows="4" required 
+                              <%= remainingLeaves <= 0 ? 'disabled' : '' %>
+                              placeholder="Please provide a brief reason for your leave request..."></textarea>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" <%= remainingLeaves <= 0 ? 'disabled' : '' %>>
+                        Submit Request
+                    </button>
+                    <a href="/dashboard" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+            
+            <div class="info-box monthly">
+                <h3>📊 Monthly Leave Accrual Information</h3>
+                <ul>
+                    <li>You earn <strong>1 day of leave per month</strong> from your hire date</li>
+                    <li>Your hire date: <strong><%= moment(userInfo.hire_date).format('MMMM DD, YYYY') %></strong></li>
+                    <li>Total months employed: <strong><%= moment().diff(moment(userInfo.hire_date), 'months') + 1 %> months</strong></li>
+                    <li>Total allowance earned: <strong><%= totalAllowance %> days</strong></li>
+                    <li>Next accrual: <strong><%= moment().add(1, 'month').startOf('month').format('MMMM 1, YYYY') %></strong> (+1 day)</li>
+                    <li>Leave requests should be submitted at least 3 days in advance (except emergencies)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const maxDays = <%= remainingLeaves %>;
+        
+        function updateEndDateMin() {
+            const startDate = document.getElementById('start_date').value;
+            document.getElementById('end_date').min = startDate;
+            if (document.getElementById('end_date').value < startDate) {
+                document.getElementById('end_date').value = startDate;
+            }
+            calculateDays();
+        }
+        
+        function calculateDays() {
+            const startDate = new Date(document.getElementById('start_date').value);
+            const endDate = new Date(document.getElementById('end_date').value);
+            
+            if (startDate && endDate && endDate >= startDate) {
+                const diffTime = Math.abs(endDate - startDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+                
+                let displayText = diffDays + ' day' + (diffDays > 1 ? 's' : '');
+                
+                if (diffDays > maxDays) {
+                    displayText += ' <span class="error">(Exceeds available balance of ' + maxDays + ' days)</span>';
+                }
+                
+                document.getElementById('days-display').innerHTML = displayText;
+            } else {
+                document.getElementById('days-display').innerHTML = '0 days';
+            }
+        }
+        
+        function validateLeaveForm() {
+            const startDate = new Date(document.getElementById('start_date').value);
+            const endDate = new Date(document.getElementById('end_date').value);
+            
+            if (endDate < startDate) {
+                alert('End date cannot be before start date');
+                return false;
+            }
+            
+            const diffTime = Math.abs(endDate - startDate);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+            
+            if (diffDays > maxDays) {
+                alert('You only have ' + maxDays + ' days available. Cannot apply for ' + diffDays + ' days.');
+                return false;
+            }
+            
+            return true;
+        }
+    </script>
+</body>
+</html>
